@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phong Nguyễn Transfer</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;500;700;800&display=swap">
+<style>
+:root{--bg:#000;--rgb:255,255,255;--ink:#fff;--mute:#a3a3a3;--line:rgba(255,255,255,.22);--card:rgba(10,10,10,.82);color-scheme:dark}
+:root[data-light]{--bg:#fff;--rgb:0,0,0;--ink:#000;--mute:#555;--line:rgba(0,0,0,.22);--card:rgba(255,255,255,.86);color-scheme:light}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:300 15px/1.55 'Barlow',system-ui,sans-serif}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
+main{max-width:620px;margin:auto;padding:18px}
+header{display:flex;justify-content:space-between;align-items:center;font-weight:700;letter-spacing:.06em;border-bottom:1px solid var(--line);padding-bottom:12px}
+button,.btn{font:500 14px 'Barlow',system-ui,sans-serif;padding:11px 16px;border-radius:4px;border:1px solid var(--line);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;text-align:center}
+button:hover,.btn:hover{border-color:var(--ink)}
+.main{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:700}
+.card,.item{background:var(--card);border:1px solid var(--line);border-radius:6px}
+.card{padding:20px;margin-top:18px}
+h1{text-align:center;font-size:clamp(1.8rem,7vw,2.5rem);font-weight:700;line-height:1.2;margin:14px 0 4px}
+.sub{text-align:center;color:var(--mute);margin:0}
+input[type=text],textarea{width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:12px;font:inherit}
+#pin{font-size:1.9rem;font-weight:500;text-align:center;letter-spacing:.25em}
+.row{display:flex;gap:9px;margin-top:11px;flex-wrap:wrap}.row>*{flex:1}
+.steps{color:var(--mute);padding-left:20px}
+.check{display:flex;gap:8px;margin-top:12px;color:var(--mute)}
+input[type=checkbox],progress{accent-color:var(--ink)}
+progress{width:100%}
+#art{position:relative;width:min(270px,75vw);aspect-ratio:1;margin:24px auto 0;border-radius:50%;border:1px solid var(--line);background:linear-gradient(var(--line),var(--line)) center/1px 100% no-repeat,linear-gradient(var(--line),var(--line)) center/100% 1px no-repeat,repeating-radial-gradient(circle,transparent 0 16.3%,var(--line) 16.6%,transparent 17%);overflow:hidden}
+#art::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(transparent 0 270deg,rgba(var(--rgb),.45) 360deg);animation:spin 4s linear infinite}
+.busy #art::before{animation-duration:1s}
+#art i{position:absolute;width:12px;height:12px;border-radius:50%;background:var(--ink);box-shadow:0 0 14px 3px rgba(var(--rgb),.7)}
+#art i:first-child{left:calc(50% - 6px);top:calc(50% - 6px)}
+#art i:last-child{left:70%;top:24%;display:none}
+#join #art i:last-child,.on #art i:last-child{display:block;animation:ping 2s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes ping{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){#art::before,#art i{animation:none!important}}
+#status{text-align:center;font-weight:500;font-size:1.15rem;margin:16px 0 0}
+#qr{width:172px;margin:12px auto;background:#fff;padding:8px}#qr svg{display:block;width:100%;height:auto}
+#drop{display:block;text-align:center;border:1px dashed var(--ink);border-radius:6px;padding:36px 10px;cursor:pointer}
+#drop.over{background:rgba(var(--rgb),.14)}
+textarea{margin-top:12px;resize:vertical}
+.item{padding:12px;margin-top:10px;overflow-wrap:anywhere}
+.item small{display:block;color:var(--mute)}
+.item img{max-width:100%;max-height:200px;display:block;margin-top:8px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+body{overflow-x:hidden}
+#planet{position:fixed;z-index:-1;pointer-events:none;left:50%;top:calc(100vh - 45px);width:max(1500px,190vw);aspect-ratio:1;translate:-50% 0;border-radius:50%;background:radial-gradient(circle at 50% 0,#303030 0,#0b0b0b 14%,#000 34%);border-top:2px solid #fff;box-shadow:0 -6px 30px 2px rgba(255,255,255,.55),0 -30px 120px 20px rgba(255,255,255,.18),inset 0 18px 50px rgba(255,255,255,.22)}
+:root[data-light] #planet{display:none}
+main{max-width:640px;padding:22px 20px 180px}
+header{text-transform:uppercase;letter-spacing:.3em;font-size:12px;border:0}
+header span{font-weight:800}
+h1{text-transform:uppercase;font-weight:800;font-size:clamp(2.3rem,10vw,4rem);line-height:1;letter-spacing:.02em;margin:26px 0 14px}
+.sub{letter-spacing:.02em}
+button,.btn{text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:700;border:1px solid var(--ink);border-radius:0;padding:15px 18px;transition:background .25s,color .25s}
+button:hover,.btn:hover{background:var(--ink);color:var(--bg)}
+.main:hover{opacity:.8}
+.card{background:transparent;border:0;border-top:1px solid var(--line);border-radius:0;padding:24px 0 0;box-shadow:none}
+input[type=text],textarea{background:transparent;border:0;border-bottom:1px solid var(--ink);border-radius:0;text-align:center}
+#pin{font-size:2.3rem;letter-spacing:.35em}
+#drop{border-radius:0;border-color:var(--line);text-transform:uppercase;letter-spacing:.14em;padding:48px 10px}
+.item{border-radius:0;backdrop-filter:blur(8px)}
+#status{text-transform:uppercase;letter-spacing:.14em;font-size:14px}
+.steps{list-style:none;counter-reset:n;display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:0;margin-top:34px;font-size:13px}
+.steps li{counter-increment:n;border-top:1px solid var(--line);padding-top:10px}
+.steps li::before{content:"0" counter(n);display:block;font:800 26px 'Barlow',sans-serif;color:var(--ink)}
+#join #art{width:min(170px,44vw)}
+
+#hud{display:grid;grid-template-columns:repeat(4,1fr);border-block:1px solid var(--line);margin-top:4px}
+#hud div{padding:9px 4px;text-align:center}
+#hud div+div{border-left:1px solid var(--line)}
+#hud small{display:block;font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--mute)}
+#hud b{font-size:13px;letter-spacing:.1em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.on #hlink::before{content:"● "}
+body::after{content:"";position:fixed;inset:10px;pointer-events:none;--c:linear-gradient(var(--ink),var(--ink));background:var(--c) 0 0/26px 1px,var(--c) 0 0/1px 26px,var(--c) 100% 0/26px 1px,var(--c) 100% 0/1px 26px,var(--c) 0 100%/26px 1px,var(--c) 0 100%/1px 26px,var(--c) 100% 100%/26px 1px,var(--c) 100% 100%/1px 26px;background-repeat:no-repeat;opacity:.6}
+.orbit{position:relative;width:max-content;margin:auto;padding:22px}
+.orbit::before,.orbit::after{content:"";position:absolute;inset:0;border-radius:50%;border:1px dashed var(--line);animation:spin 60s linear infinite}
+.orbit::after{inset:11px;border:1px solid transparent;border-top-color:var(--ink);border-bottom-color:var(--ink);animation:spin 9s linear infinite reverse}
+.orbit #art{margin:0}
+@media(prefers-reduced-motion:reduce){.orbit::before,.orbit::after{animation:none}}
+
+.space{position:relative}
+.space em{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--ink);box-shadow:0 0 8px var(--ink);animation:ping 3s infinite}
+.orbit u{position:absolute;inset:0;border-radius:50%;animation:spin 14s linear infinite;z-index:1;pointer-events:none}
+.orbit u::before{content:"";position:absolute;left:50%;top:0;translate:-50% -50%;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 30% 30%,#fff,#777 45%,#161616);box-shadow:0 0 12px rgba(255,255,255,.5)}
+.orbit u.p2{inset:11px;animation:spin 23s linear -9s infinite reverse}
+.orbit u.p2::before{width:24px;height:24px}
+.orbit u.p2::after{content:"";position:absolute;left:50%;top:0;width:42px;height:9px;translate:-50% -50%;rotate:-20deg;border:1px solid var(--ink);border-radius:50%}
+.orbit u.p3{inset:-20px;animation:spin 31s linear -4s infinite}
+.orbit u.p3::before{width:6px;height:14px;border-radius:0;background:var(--ink);box-shadow:-11px 0 0 -3px var(--ink),11px 0 0 -3px var(--ink)}
+#deck{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:26px;text-align:center}
+#deck div{border:1px solid var(--line);padding:16px 4px;background:var(--card)}
+#deck svg{width:28px;height:28px;fill:none;stroke:var(--ink);stroke-width:1.5}
+#deck b{display:block;margin-top:6px;font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+#deck small{display:block;color:var(--mute);font-size:11px}
+#ticker{overflow:hidden;white-space:nowrap;border-block:1px solid var(--line);margin-top:14px;background:var(--bg)}
+#ticker p{display:inline-block;margin:0;padding:8px 0;font-size:11px;letter-spacing:.3em;text-transform:uppercase;animation:run 25s linear infinite}
+@keyframes run{to{transform:translateX(-50%)}}
+@media(prefers-reduced-motion:reduce){.space em,.orbit u,#ticker p{animation:none!important}}
+
+:root{--red:#fc3d21;--blue:#4d8dff;--panel:#06112b}
+:root[data-light]{--blue:#0b3d91;--panel:#eaf0ff}
+main{max-width:760px}
+#join .card,#panel{background:linear-gradient(var(--panel),var(--bg));border:1px solid var(--blue);border-top:4px solid var(--red);padding:24px;box-shadow:0 0 34px rgba(77,141,255,.35)}
+.main{background:var(--red);color:#fff;border-color:var(--red)}
+.main:hover{background:var(--red);color:#fff}
+#panel button:not(.main),#join button:not(.main){border-color:var(--blue)}
+input[type=text],textarea{border-bottom:2px solid var(--blue)}
+#panel textarea{border:1px solid var(--blue);background:var(--bg);padding:14px}
+#drop{border:2px dashed var(--blue);background:rgba(77,141,255,.12)}
+#drop:hover,#drop.over{background:rgba(77,141,255,.26)}
+#deck div{border-color:var(--blue)}#deck svg{stroke:var(--blue)}
+.item{border-left:3px solid var(--red)}
+#roomart .space{margin-bottom:30px}
+.side{display:none;position:fixed;top:50%;translate:0 -50%;width:min(300px,calc(50vw - 420px));border:1px solid var(--line);border-top:3px solid var(--blue);background:var(--card);padding:16px;font-size:12px;letter-spacing:.08em}
+.side.left{left:28px}.side.right{right:28px}
+@media(min-width:1200px){.side{display:block}}
+.side h3{margin:0 0 10px;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--blue)}
+#log{list-style:none;padding:0;margin:0;height:170px;overflow:hidden;overflow-wrap:anywhere}
+#log li{padding:5px 0;border-bottom:1px solid var(--line)}
+#log li:first-child{color:var(--red)}
+dl{margin:0 0 22px}dt{color:var(--mute);text-transform:uppercase;font-size:10px;letter-spacing:.25em}dd{margin:0 0 10px;font-size:15px;font-weight:700;overflow-wrap:anywhere}
+.globe{position:relative;width:130px;height:130px;margin:20px auto 4px;border-radius:50%;border:1px solid var(--blue);box-shadow:inset -18px -10px 30px rgba(77,141,255,.45)}
+.globe i{position:absolute;inset:0;border-radius:50%;border:1px solid var(--blue);animation:turn 8s linear infinite}
+.globe i:nth-child(2){animation-delay:-2.6s}.globe i:nth-child(3){animation-delay:-5.3s}
+@keyframes turn{0%,100%{transform:scaleX(1)}50%{transform:scaleX(0)}}
+.wave{display:flex;align-items:center;gap:3px;height:60px}
+.wave s{flex:1;height:100%;background:var(--blue);transform:scaleY(.12);animation:wave 1.9s ease-in-out infinite}
+.on .wave s{animation-duration:1.1s}.busy .wave s{background:var(--red);animation-duration:.5s}
+@keyframes wave{50%{transform:scaleY(.9)}}
+@media(prefers-reduced-motion:reduce){.globe i,.wave s{animation:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="planet" aria-hidden="true"></div>
+<aside class="side left" lang="en"><h3>Mission Log</h3><ol id="log"><li>System ready</li></ol><div class="globe" aria-hidden="true"><i></i><i></i><i></i></div></aside>
+<aside class="side right" lang="en"><h3>Telemetry</h3><dl><dt>This device</dt><dd id="tme">-</dd><dt>Target</dt><dd id="tpeer">Searching</dd><dt>Items</dt><dd id="titems">0</dd></dl><h3>Signal</h3><div class="wave" aria-hidden="true"><s style="animation-delay:-0.0s"></s><s style="animation-delay:-1.8s"></s><s style="animation-delay:-1.7s"></s><s style="animation-delay:-1.6s"></s><s style="animation-delay:-1.5s"></s><s style="animation-delay:-1.4s"></s><s style="animation-delay:-1.3s"></s><s style="animation-delay:-1.2s"></s><s style="animation-delay:-1.1s"></s><s style="animation-delay:-1.0s"></s><s style="animation-delay:-0.9s"></s><s style="animation-delay:-0.8s"></s><s style="animation-delay:-0.7s"></s><s style="animation-delay:-0.6s"></s><s style="animation-delay:-0.5s"></s><s style="animation-delay:-0.4s"></s><s style="animation-delay:-0.3s"></s><s style="animation-delay:-0.2s"></s><s style="animation-delay:-0.1s"></s><s style="animation-delay:-0.0s"></s><s style="animation-delay:-1.8s"></s><s style="animation-delay:-1.7s"></s><s style="animation-delay:-1.6s"></s><s style="animation-delay:-1.5s"></s></div></aside>
+<main>
+<header><span>Phong Nguyễn Transfer</span><button id="theme">Sáng / tối</button></header>
+<div id="hud" lang="en"><div><small>Link</small><b id="hlink">Standby</b></div><div><small>UTC</small><b id="hutc">--:--:--</b></div><div><small>Session</small><b id="htime">00:00</b></div><div><small>Data</small><b id="hdata">0 KB</b></div></div>
+
+<p class="card" id="warn" hidden>Bạn đang mở bản xem trước nên có thể không kết nối được. Hãy đưa file lên GitHub Pages rồi mở bằng link.</p>
+
+<section id="join">
+  <div class="space"><span aria-hidden="true"><em style="left:86%;top:62%;animation-delay:1.3s"></em><em style="left:1%;top:85%;animation-delay:0.2s"></em><em style="left:11%;top:71%;animation-delay:1.7s"></em><em style="left:84%;top:40%;animation-delay:1.0s"></em><em style="left:13%;top:44%;animation-delay:1.8s"></em><em style="left:2%;top:74%;animation-delay:2.4s"></em><em style="left:18%;top:8%;animation-delay:2.5s"></em><em style="left:83%;top:34%;animation-delay:1.4s"></em><em style="left:1%;top:85%;animation-delay:0.2s"></em><em style="left:86%;top:93%;animation-delay:2.1s"></em><em style="left:13%;top:82%;animation-delay:1.7s"></em><em style="left:18%;top:87%;animation-delay:2.5s"></em><em style="left:88%;top:36%;animation-delay:2.1s"></em><em style="left:3%;top:85%;animation-delay:1.0s"></em><em style="left:97%;top:59%;animation-delay:1.1s"></em><em style="left:96%;top:78%;animation-delay:0.4s"></em><em style="left:11%;top:7%;animation-delay:0.7s"></em><em style="left:5%;top:36%;animation-delay:0.4s"></em><em style="left:91%;top:31%;animation-delay:1.2s"></em><em style="left:96%;top:63%;animation-delay:0.2s"></em><em style="left:85%;top:57%;animation-delay:1.2s"></em><em style="left:5%;top:35%;animation-delay:2.7s"></em></span><div class="orbit"><u class="p1"></u><u class="p2"></u><u class="p3"></u><div id="art" role="img" aria-label="Màn hình radar"><i></i><i></i></div></div></div>
+  <h1 lang="en">Establish<br>Connection</h1>
+  
+  <div class="card">
+    <input type="text" id="pin" maxlength="24" autocomplete="off" placeholder="Mã PIN" aria-label="Mã PIN, ít nhất 6 ký tự">
+    <div class="row"><button class="main" id="go">Kết nối</button><button id="rand">Tạo mã ngẫu nhiên</button></div>
+    <input type="text" id="nick" maxlength="20" placeholder="Tên máy này (tùy chọn)" aria-label="Tên máy này" style="margin-top:11px">
+    <p class="sub" id="hint">Ít nhất 6 ký tự. Chỉ chia sẻ mã với người bạn tin tưởng.</p>
+  </div>
+  
+<div id="deck" lang="en"><div><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10"/><path d="M8 11V7a4 4 0 018 0v4"/></svg><b>Encrypted</b><small>Mã hóa đường truyền</small></div><div><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="12" r="3"/><path d="M8 12h8"/></svg><b>Peer to Peer</b><small>Máy gửi sang máy</small></div><div><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M6 18L18 6"/></svg><b>No Storage</b><small>Không lưu trên mây</small></div></div>
+  <div id="ticker" lang="en" aria-hidden="true"><p>Awaiting signal ✦ Enter access code ✦ Open channel ✦ Ready for transmission ✦ Awaiting signal ✦ Enter access code ✦ Open channel ✦ Ready for transmission ✦&nbsp;</p></div>
+</section>
+
+<section id="room" hidden>
+  <div id="roomart"></div>
+  <p id="status" role="status"></p>
+  <p class="sub">Mã PIN: <b id="shown"></b></p>
+  <div class="card" id="invite">
+    <p class="sub">Dùng camera điện thoại quét mã này để vào cùng phòng</p>
+    <div id="qr"></div>
+    <div class="row"><button id="copylink">Sao chép link</button></div>
+  </div>
+  <div class="card" id="panel" hidden>
+    <label id="drop"><b>Chọn file hoặc ảnh</b><br>Kéo thả hoặc dán (Ctrl+V) cũng được<input type="file" id="file" multiple hidden></label>
+    <div class="row"><button id="shoot">Chụp ảnh và gửi</button><input type="file" id="camera" accept="image/*" capture="environment" hidden></div>
+    <textarea id="text" rows="2" placeholder="Gửi chữ, link, mật khẩu Wi-Fi…" aria-label="Nội dung chữ"></textarea>
+    <div class="row"><button class="main" id="sendtext">Gửi chữ</button></div>
+    <label class="check"><input type="checkbox" id="auto">Tự động tải file nhận được</label>
+  </div>
+  <div class="row"><button id="saveall" hidden>Lưu tất cả</button><button id="leave">Ngắt kết nối</button></div>
+  <div id="list" aria-live="polite"></div>
+</section>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const $=id=>document.getElementById(id), CHUNK=65536;
+let me=/Android|iPhone|iPad/i.test(navigator.userAgent)?'Điện thoại':'Máy tính';
+let sending=0, audio, pin='', peer=null, conn=null, gen=0, timer, queue=Promise.resolve(), inc=null, other='Máy kia';
+
+function el(tag,text,parent,cls){ const e=document.createElement(tag); if(text) e.textContent=text; if(cls) e.className=cls; if(parent) parent.append(e); return e; }
+function status(t,ok){ $('status').textContent=t; $('status').className=ok?'ok':''; $('panel').hidden=!ok; document.body.classList.toggle('on',!!ok); $('invite').hidden=!!ok; }
+function reset(){ document.body.classList.remove('on'); gen++; clearTimeout(timer); conn=null; if(inc){ inc.info.textContent='Bị gián đoạn, hãy gửi lại.'; inc=null; } queue=Promise.resolve(); if(peer) peer.destroy(); peer=null; }
+function retry(msg,ms=2000){ reset(); status(msg); timer=setTimeout(connect,ms); }
+
+async function connect(){
+  reset(); const g=gen;
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pnt:'+pin));
+  if(g!==gen) return;
+  const id='pnt-'+[...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(!window.Peer){ status('Không tải được thư viện. Kiểm tra mạng rồi tải lại trang.'); return; }
+  status('Đang chờ máy kia…');
+  const p=peer=new Peer(id);
+  p.on('connection',c=>{
+    if(g!==gen) return;
+    if(conn&&conn.open){ c.on('open',()=>{ c.send('{"t":"full"}'); setTimeout(()=>c.close(),500); }); return; }
+    wire(c,g);
+  });
+  p.on('disconnected',()=>{ if(g===gen&&!p.destroyed) p.reconnect(); });
+  p.on('error',e=>{ if(g!==gen) return; if(e.type==='unavailable-id') join(id); else if(!(conn&&conn.open)) retry('Lỗi mạng, đang thử lại…',3000); });
+}
+function join(id){
+  reset(); const g=gen, p=peer=new Peer();
+  status('Đang nối với máy kia…');
+  p.on('open',()=>{ if(g===gen) wire(p.connect(id,{reliable:true,serialization:'raw'}),g); });
+  p.on('error',()=>{ if(g===gen&&!(conn&&conn.open)) retry('Chưa thấy máy kia, đang thử lại…'); });
+  timer=setTimeout(()=>{ if(g===gen) retry('Chưa nối được. Hãy để hai máy chung Wi-Fi.'); },15000);
+}
+function wire(c,g){
+  conn=c;
+  c.on('open',()=>{ if(g!==gen) return; clearTimeout(timer); c.send(JSON.stringify({t:'hi',name:me})); status('Đã kết nối',true); navigator.wakeLock?.request('screen').catch(()=>{}); });
+  c.on('data',d=>{ if(g===gen&&c===conn) receive(d); });
+  c.on('close',()=>{ if(g===gen&&c===conn) retry('Máy kia đã ngắt, đang nối lại…'); });
+}
+
+function size(n){ return n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'; }
+function busy(){ document.body.classList.toggle('busy',sending>0||!!inc); }
+function ding(){
+  navigator.vibrate?.(120);
+  if(!audio) return;
+  const o=audio.createOscillator(), v=audio.createGain(); o.frequency.value=880; v.gain.value=.08; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime+.15);
+}
+function item(title,note){
+  const box=el('div','',null,'item'); el('b',title,box);
+  const info=el('small',note,box); $('list').prepend(box);
+  return {box,info};
+}
+async function copy(text,btn){
+  let ok=false;
+  try{ await navigator.clipboard.writeText(text); ok=true; }
+  catch{ const t=el('textarea','',document.body); t.value=text; t.select(); try{ ok=document.execCommand('copy'); }catch{} t.remove(); }
+  btn.textContent=ok?'Đã sao chép':'Hãy chép link trên thanh địa chỉ';
+}
+function textItem(title,text){ const u=item(title,text); u.info.style.whiteSpace='pre-wrap'; const b=el('button','Sao chép',u.box); b.onclick=()=>copy(text,b); }
+
+function receive(d){
+  if(typeof d!=='string'){
+    if(!inc) return;
+    dispatchEvent(new CustomEvent('moved',{detail:d.byteLength})); inc.parts.push(d); inc.got+=d.byteLength; inc.bar.value=inc.got/(inc.size||1); busy();
+    return;
+  }
+  const m=JSON.parse(d);
+  if(m.t==='full'){ reset(); status('Phòng đã đủ hai máy. Hãy dùng mã khác.'); $('invite').hidden=true; }
+  if(m.t==='hi'){ other=String(m.name); status('Đã kết nối với '+other,true); }
+  if(m.t==='text') textItem('Chữ từ '+other,String(m.v));
+  if(m.t==='meta'){
+    const u=item(String(m.name),'Đang nhận, '+size(m.size));
+    inc={...u,name:String(m.name),type:String(m.type),size:m.size,got:0,parts:[],bar:el('progress','',u.box)}; inc.bar.value=0;
+  }
+  if(m.t==='end'&&inc){
+    const f=inc; inc=null; busy(); f.bar.remove();
+    if(f.got!==f.size){ f.info.textContent='File bị thiếu, hãy gửi lại.'; return; }
+    const file=new File(f.parts,f.name,{type:f.type}), url=URL.createObjectURL(file);
+    f.info.textContent='Đã nhận, '+size(f.size);
+    if(/^image\/(png|jpeg|gif|webp)$/.test(f.type)){ const i=el('img','',f.box); i.src=url; i.alt=f.name; }
+    const row=el('div','',f.box,'row'), a=el('a','Lưu',row,'btn main');
+    a.href=url; a.download=f.name; $('saveall').hidden=false;
+    ding(); if($('auto').checked) a.click();
+    if(navigator.canShare?.({files:[file]})) el('button','Chia sẻ',row).onclick=()=>navigator.share({files:[file]}).catch(()=>{});
+  }
+}
+
+async function sendFile(file,c,u,bar){
+  const check=()=>{ if(!c.open) throw 0; }; check();
+  c.send(JSON.stringify({t:'meta',name:file.name,size:file.size,type:file.type}));
+  const start=Date.now();
+  for(let at=0;at<file.size;at+=CHUNK){
+    const buf=await file.slice(at,at+CHUNK).arrayBuffer();
+    while(c.open&&c.dataChannel.bufferedAmount>4194304) await new Promise(r=>setTimeout(r,30));
+    check(); c.send(buf); dispatchEvent(new CustomEvent('moved',{detail:buf.byteLength})); 
+    const done=at+buf.byteLength; bar.value=done/file.size;
+    u.info.textContent='Đang gửi, '+size(done)+' / '+size(file.size)+', '+size(done/Math.max((Date.now()-start)/1000,.5))+'/giây';
+  }
+  check(); c.send('{"t":"end"}');
+  while(c.open&&c.dataChannel.bufferedAmount>0) await new Promise(r=>setTimeout(r,100));
+  check(); bar.remove(); u.info.textContent='Đã gửi xong, '+size(file.size);
+}
+function send(files){
+  const c=conn; if(!c?.open) return;
+  for(const f of files){
+    const u=item(f.name,'Đang chờ gửi'), bar=el('progress','',u.box); bar.value=0;
+    sending++; busy();
+    queue=queue.then(()=>sendFile(f,c,u,bar)).catch(()=>{ bar.remove(); u.info.textContent='Gửi không thành công, hãy gửi lại.'; }).finally(()=>{ sending=Math.max(sending-1,0); busy(); });
+  }
+}
+
+function start(){
+  pin=$('pin').value.trim().normalize().toLowerCase();
+  if(pin.length<6){ $('hint').textContent='Mã cần ít nhất 6 ký tự.'; $('pin').focus(); return; }
+  try{ history.replaceState(null,'','#'+encodeURIComponent(pin)); }catch{}
+  $('shown').textContent=pin; $('join').hidden=true; $('room').hidden=false;
+  if(window.qrcode){ const q=qrcode(0,'M'); q.addData(location.href.split('#')[0]+'#'+encodeURIComponent(pin)); q.make(); $('qr').innerHTML=q.createSvgTag({scalable:true}); }
+  me=$('nick').value.trim()||me; try{ localStorage.setItem('nick',$('nick').value.trim()); }catch{}
+  try{ audio=audio||new AudioContext(); }catch{}
+  connect();
+}
+$('go').onclick=start;
+$('pin').onkeydown=e=>{ if(e.key==='Enter') start(); };
+$('rand').onclick=()=>{ $('pin').value=10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000; };
+$('copylink').onclick=e=>copy(location.href,e.target);
+$('leave').onclick=()=>{
+  reset(); $('room').hidden=true; $('join').hidden=false; $('list').textContent=''; $('saveall').hidden=true; $('copylink').textContent='Sao chép link';
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch{}
+};
+$('file').onchange=e=>{ send(e.target.files); e.target.value=''; };
+$('sendtext').onclick=()=>{
+  const v=$('text').value; if(!v.trim()||!conn?.open) return;
+  if(v.length>10000){ item('Nội dung quá dài','Hãy lưu thành file rồi gửi.'); return; }
+  conn.send(JSON.stringify({t:'text',v})); textItem('Chữ đã gửi',v); $('text').value='';
+};
+$('saveall').onclick=()=>document.querySelectorAll('a[download]').forEach((a,i)=>setTimeout(()=>a.click(),i*400));
+addEventListener('dragover',e=>{ e.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+addEventListener('drop',e=>{ e.preventDefault(); $('drop').classList.remove('over'); send(e.dataTransfer.files); });
+addEventListener('paste',e=>{ if(e.clipboardData.files.length) send(e.clipboardData.files); });
+$('theme').onclick=()=>{ const light=document.documentElement.toggleAttribute('data-light'); try{ localStorage.setItem('light',light?'1':''); }catch{} };
+try{ if(localStorage.getItem('light')) document.documentElement.setAttribute('data-light',''); }catch{}
+if(window.self!==window.top||!/^https?:$/.test(location.protocol)) $('warn').hidden=false;
+function sky(){
+  const c=$('sky'), x=c.getContext('2d'); c.width=innerWidth; c.height=innerHeight;
+  x.fillStyle=getComputedStyle(document.body).color;
+  for(let i=0;i<c.width*c.height/6000;i++){ x.globalAlpha=Math.random()*.7; x.beginPath(); x.arc(Math.random()*c.width,Math.random()*c.height,Math.random()*1.2,0,7); x.fill(); }
+}
+addEventListener('resize',sky); $('theme').addEventListener('click',sky);
+$('roomart').append($('art').closest('.space').cloneNode(true));
+let since=0, bytes=0;
+setInterval(()=>{
+  const on=document.body.classList.contains('on'); since=on?since||Date.now():0;
+  const t=since?Math.floor((Date.now()-since)/1000):0;
+  $('hlink').textContent=on?'Online':'Standby';
+  $('hutc').textContent=new Date().toISOString().slice(11,19);
+  $('htime').textContent=String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
+  $('hdata').textContent=bytes?size(bytes):'0 KB';
+},500);
+function log(t){ const li=document.createElement('li'); li.textContent=new Date().toTimeString().slice(0,8)+'  '+t; $('log').prepend(li); while($('log').children.length>6) $('log').lastChild.remove(); }
+new MutationObserver(()=>{ if($('status').textContent) log($('status').textContent); }).observe($('status'),{childList:true});
+new MutationObserver(m=>{ m.forEach(x=>x.addedNodes.forEach(n=>log(n.querySelector('b').textContent))); $('titems').textContent=$('list').children.length; }).observe($('list'),{childList:true});
+setInterval(()=>{ const on=document.body.classList.contains('on'); $('tme').textContent=$('nick').value.trim()||me; $('tpeer').textContent=on?other:'Searching'; },500);
+addEventListener('moved',e=>bytes+=e.detail);
+$('shoot').onclick=()=>$('camera').click();
+$('camera').onchange=e=>{ send(e.target.files); e.target.value=''; };
+addEventListener('beforeunload',e=>{ if(sending>0||inc) e.preventDefault(); });
+try{ $('nick').value=localStorage.getItem('nick')||''; }catch{}
+sky();
+if(location.hash){ $('pin').value=decodeURIComponent(location.hash.slice(1)); start(); }
+</script>
+</body>
+</html>
