@@ -30,6 +30,23 @@ textarea{margin-top:12px;resize:vertical}
 .item img{max-width:100%;max-height:200px;border-radius:9px;display:block;margin-top:8px}
 progress{width:100%;accent-color:var(--acc)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+
+:root{--bg:#090b1f;--card:#151936cc;--line:#323b73;--acc:#5ee7ff;--acc2:#a78bfa}
+:root[data-light]{--bg:#f1f3ff;--card:#ffffffd9;--line:#d5daf5;--acc:#2554d9;--acc2:#7c3aed}
+body{background:radial-gradient(600px 420px at 10% 0,color-mix(in srgb,var(--acc2) 32%,transparent),transparent),radial-gradient(600px 460px at 100% 35%,color-mix(in srgb,var(--acc) 22%,transparent),transparent),var(--bg) fixed}
+.main{background:linear-gradient(100deg,var(--acc),var(--acc2));border:0}
+.card{backdrop-filter:blur(14px);box-shadow:0 18px 50px #0003}
+h1{font-size:clamp(1.9rem,7vw,2.6rem);line-height:1.15;margin:8px 0;letter-spacing:-.02em}
+#art{display:block;width:100%;max-width:420px;margin:22px auto 0;fill:none;stroke:var(--ink);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+#art .screen{fill:var(--card)}
+#art .beam{stroke:var(--acc);stroke-width:5;stroke-dasharray:2 14}
+.busy #art .beam,#join #art .beam{animation:flow 1s linear infinite}
+@keyframes flow{to{stroke-dashoffset:-32}}
+@media(prefers-reduced-motion:reduce){#art .beam{animation:none!important}}
+#status{margin-top:8px}
+.steps{padding-left:20px;color:var(--mute)}
+.check{display:flex;gap:8px;margin-top:12px;color:var(--mute)}
+.item{animation:none}
 </style>
 </head>
 <body>
@@ -39,16 +56,20 @@ progress{width:100%;accent-color:var(--acc)}
 <p class="card" id="warn" hidden>Bạn đang mở bản xem trước nên có thể không kết nối được. Hãy đưa file lên GitHub Pages rồi mở bằng link.</p>
 
 <section id="join">
-  <h1>Gửi file giữa hai máy</h1>
-  <p class="sub">Nhập cùng một mã PIN trên điện thoại và máy tính.</p>
+  <svg id="art" viewBox="0 0 360 150" role="img" aria-label="Máy tính và điện thoại đang gửi file cho nhau"><rect class="screen" x="30" y="30" width="130" height="82" rx="8"/><path d="M14 126h162l-12-14H26z"/><path class="beam" d="M178 70Q220 30 262 70"/><path class="beam" d="M262 92Q220 132 188 100"/><rect class="screen" x="276" y="22" width="60" height="110" rx="12"/><path d="M298 33h16M58 58h72M58 76h48"/></svg>
+  <h1>Chuyển file trong tích tắc</h1>
+  <p class="sub">Điện thoại sang máy tính và ngược lại, không cần đăng nhập, không cần Zalo.</p>
   <div class="card">
     <input type="text" id="pin" maxlength="24" autocomplete="off" placeholder="Mã PIN" aria-label="Mã PIN, ít nhất 6 ký tự">
     <div class="row"><button class="main" id="go">Kết nối</button><button id="rand">Tạo mã ngẫu nhiên</button></div>
+    <input type="text" id="nick" maxlength="20" placeholder="Tên máy này (tùy chọn)" aria-label="Tên máy này" style="margin-top:11px">
     <p class="sub" id="hint">Ít nhất 6 ký tự. Chỉ chia sẻ mã với người bạn tin tưởng.</p>
   </div>
+  <ol class="steps"><li>Mở trang này trên cả hai máy</li><li>Nhập cùng mã PIN hoặc quét mã QR</li><li>Chọn file và gửi</li></ol>
 </section>
 
 <section id="room" hidden>
+  <div id="roomart"></div>
   <p id="status" role="status"></p>
   <p class="sub">Mã PIN: <b id="shown"></b></p>
   <div class="card" id="invite">
@@ -58,8 +79,10 @@ progress{width:100%;accent-color:var(--acc)}
   </div>
   <div class="card" id="panel" hidden>
     <label id="drop"><b>Chọn file hoặc ảnh</b><br>Kéo thả hoặc dán (Ctrl+V) cũng được<input type="file" id="file" multiple hidden></label>
+    <div class="row"><button id="shoot">Chụp ảnh và gửi</button><input type="file" id="camera" accept="image/*" capture="environment" hidden></div>
     <textarea id="text" rows="2" placeholder="Gửi chữ, link, mật khẩu Wi-Fi…" aria-label="Nội dung chữ"></textarea>
     <div class="row"><button class="main" id="sendtext">Gửi chữ</button></div>
+    <label class="check"><input type="checkbox" id="auto">Tự động tải file nhận được</label>
   </div>
   <div class="row"><button id="saveall" hidden>Lưu tất cả</button><button id="leave">Ngắt kết nối</button></div>
   <div id="list" aria-live="polite"></div>
@@ -69,8 +92,8 @@ progress{width:100%;accent-color:var(--acc)}
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 const $=id=>document.getElementById(id), CHUNK=65536;
-const me=/Android|iPhone|iPad/i.test(navigator.userAgent)?'Điện thoại':'Máy tính';
-let pin='', peer=null, conn=null, gen=0, timer, queue=Promise.resolve(), inc=null, other='Máy kia';
+let me=/Android|iPhone|iPad/i.test(navigator.userAgent)?'Điện thoại':'Máy tính';
+let sending=0, audio, pin='', peer=null, conn=null, gen=0, timer, queue=Promise.resolve(), inc=null, other='Máy kia';
 
 function el(tag,text,parent,cls){ const e=document.createElement(tag); if(text) e.textContent=text; if(cls) e.className=cls; if(parent) parent.append(e); return e; }
 function status(t,ok){ $('status').textContent=t; $('status').className=ok?'ok':''; $('panel').hidden=!ok; $('invite').hidden=!!ok; }
@@ -108,6 +131,12 @@ function wire(c,g){
 }
 
 function size(n){ return n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'; }
+function busy(){ document.body.classList.toggle('busy',sending>0||!!inc); }
+function ding(){
+  navigator.vibrate?.(120);
+  if(!audio) return;
+  const o=audio.createOscillator(), v=audio.createGain(); o.frequency.value=880; v.gain.value=.08; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime+.15);
+}
 function item(title,note){
   const box=el('div','',null,'item'); el('b',title,box);
   const info=el('small',note,box); $('list').prepend(box);
@@ -124,25 +153,26 @@ function textItem(title,text){ const u=item(title,text); u.info.style.whiteSpace
 function receive(d){
   if(typeof d!=='string'){
     if(!inc) return;
-    inc.parts.push(d); inc.got+=d.byteLength; inc.bar.value=inc.got/(inc.size||1);
+    inc.parts.push(d); inc.got+=d.byteLength; inc.bar.value=inc.got/(inc.size||1); busy();
     return;
   }
   const m=JSON.parse(d);
   if(m.t==='full'){ reset(); status('Phòng đã đủ hai máy. Hãy dùng mã khác.'); $('invite').hidden=true; }
-  if(m.t==='hi'){ other=String(m.name); status('Đã kết nối với '+other.toLowerCase(),true); }
-  if(m.t==='text') textItem('Chữ từ '+other.toLowerCase(),String(m.v));
+  if(m.t==='hi'){ other=String(m.name); status('Đã kết nối với '+other,true); }
+  if(m.t==='text') textItem('Chữ từ '+other,String(m.v));
   if(m.t==='meta'){
     const u=item(String(m.name),'Đang nhận, '+size(m.size));
     inc={...u,name:String(m.name),type:String(m.type),size:m.size,got:0,parts:[],bar:el('progress','',u.box)}; inc.bar.value=0;
   }
   if(m.t==='end'&&inc){
-    const f=inc; inc=null; f.bar.remove();
+    const f=inc; inc=null; busy(); f.bar.remove();
     if(f.got!==f.size){ f.info.textContent='File bị thiếu, hãy gửi lại.'; return; }
     const file=new File(f.parts,f.name,{type:f.type}), url=URL.createObjectURL(file);
     f.info.textContent='Đã nhận, '+size(f.size);
     if(/^image\/(png|jpeg|gif|webp)$/.test(f.type)){ const i=el('img','',f.box); i.src=url; i.alt=f.name; }
     const row=el('div','',f.box,'row'), a=el('a','Lưu',row,'btn main');
     a.href=url; a.download=f.name; $('saveall').hidden=false;
+    ding(); if($('auto').checked) a.click();
     if(navigator.canShare?.({files:[file]})) el('button','Chia sẻ',row).onclick=()=>navigator.share({files:[file]}).catch(()=>{});
   }
 }
@@ -166,7 +196,8 @@ function send(files){
   const c=conn; if(!c?.open) return;
   for(const f of files){
     const u=item(f.name,'Đang chờ gửi'), bar=el('progress','',u.box); bar.value=0;
-    queue=queue.then(()=>sendFile(f,c,u,bar)).catch(()=>{ bar.remove(); u.info.textContent='Gửi không thành công, hãy gửi lại.'; });
+    sending++; busy();
+    queue=queue.then(()=>sendFile(f,c,u,bar)).catch(()=>{ bar.remove(); u.info.textContent='Gửi không thành công, hãy gửi lại.'; }).finally(()=>{ sending=Math.max(sending-1,0); busy(); });
   }
 }
 
@@ -176,6 +207,8 @@ function start(){
   try{ history.replaceState(null,'','#'+encodeURIComponent(pin)); }catch{}
   $('shown').textContent=pin; $('join').hidden=true; $('room').hidden=false;
   if(window.qrcode){ const q=qrcode(0,'M'); q.addData(location.href.split('#')[0]+'#'+encodeURIComponent(pin)); q.make(); $('qr').innerHTML=q.createSvgTag({scalable:true}); }
+  me=$('nick').value.trim()||me; try{ localStorage.setItem('nick',$('nick').value.trim()); }catch{}
+  try{ audio=audio||new AudioContext(); }catch{}
   connect();
 }
 $('go').onclick=start;
@@ -200,6 +233,11 @@ addEventListener('paste',e=>{ if(e.clipboardData.files.length) send(e.clipboardD
 $('theme').onclick=()=>{ const light=document.documentElement.toggleAttribute('data-light'); try{ localStorage.setItem('light',light?'1':''); }catch{} };
 try{ if(localStorage.getItem('light')) document.documentElement.setAttribute('data-light',''); }catch{}
 if(window.self!==window.top||!/^https?:$/.test(location.protocol)) $('warn').hidden=false;
+$('roomart').append($('art').cloneNode(true));
+$('shoot').onclick=()=>$('camera').click();
+$('camera').onchange=e=>{ send(e.target.files); e.target.value=''; };
+addEventListener('beforeunload',e=>{ if(sending>0||inc) e.preventDefault(); });
+try{ $('nick').value=localStorage.getItem('nick')||''; }catch{}
 if(location.hash){ $('pin').value=decodeURIComponent(location.hash.slice(1)); start(); }
 </script>
 </body>
