@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phong Nguyễn Transfer</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='15' fill='%23f64137'/><path d='M8 16h15m-6-6 6 6-6 6' stroke='%23fff' stroke-width='3' fill='none'/></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Public+Sans:wght@400;600&family=DM+Mono&display=swap">
+<style>
+:root{--red:#d6301f;--blue:#6ea8ff;--panel:#0d1526;--line:#2a3654;--ink:#fff;--mute:#b7c0d4;--ease:cubic-bezier(.23,1,.32,1);color-scheme:dark}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:#000;color:var(--ink);font:400 16px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+::selection{background:var(--red);color:#fff}
+#bg{position:fixed;inset:0;z-index:-1;background:linear-gradient(90deg,#000 15%,#000a 60%,#0006),url("https://www.nasa.gov/wp-content/uploads/2023/01/webb-tarantula-neb.png?w=1536") center/cover,radial-gradient(70% 60% at 78% 30%,#5a2415,transparent),radial-gradient(60% 70% at 60% 80%,#0b2b66,#000)}
+header,main,footer{max-width:1200px;margin:auto;padding-inline:clamp(18px,4vw,48px)}
+header{display:flex;align-items:center;gap:12px;height:72px;font-weight:800;border-bottom:1px solid var(--line)}
+header i{width:12px;height:28px;background:var(--red)}
+main{min-height:calc(100vh - 140px);padding-block:clamp(28px,7vh,72px)}
+#join,#room{display:grid;gap:40px;align-items:start}
+@media(min-width:900px){#join{grid-template-columns:1.2fr 1fr;align-items:center;min-height:60vh}#room{grid-template-columns:1fr 1.35fr}}
+h1{font-size:clamp(2.6rem,7vw,5.2rem);line-height:1.02;letter-spacing:-.03em;font-weight:800;margin:0 0 18px}
+p{margin:0;color:var(--mute);max-width:46ch}
+.card{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--red);padding:clamp(18px,3vw,32px)}
+label.f{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+input[type=text],textarea{width:100%;background:#000;color:#fff;border:1px solid #5a6a92;border-radius:4px;padding:13px;font:inherit;margin-bottom:16px}
+#pin{font-size:1.8rem;font-weight:600;letter-spacing:.12em}
+button,.btn{min-height:48px;font:600 15px Inter,system-ui,sans-serif;padding:12px 18px;border-radius:4px;border:1px solid #5a6a92;background:transparent;color:#fff;cursor:pointer;text-decoration:none;text-align:center;transition:transform 160ms var(--ease),background-color 160ms var(--ease)}
+button:active,.btn:active{transform:scale(.97)}
+@media(hover:hover){button:hover,.btn:hover{background:#ffffff1a}}
+.go{display:flex;align-items:center;gap:14px;border:0;padding:0;font-size:18px;background:none!important}
+.go::after{content:"→";display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--red);font-size:24px;transition:transform 200ms var(--ease)}
+@media(hover:hover){.go:hover::after{transform:translateX(5px)}}
+.main{background:var(--red);border-color:var(--red)}
+@media(hover:hover){.main:hover{background:#b8271a}}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px;align-items:center}.row>*{flex:1}
+#hint{font-size:14px;margin-top:14px}
+#art{position:relative;width:min(240px,60vw);aspect-ratio:1;border-radius:50%;overflow:hidden;border:1px solid var(--blue);background:repeating-radial-gradient(circle,transparent 0 33px,#6ea8ff55 34px,transparent 35px);margin-bottom:24px}
+#art::before{content:"";position:absolute;inset:0;background:conic-gradient(transparent 270deg,#6ea8ff99);animation:spin 3s linear infinite}
+#art::after{content:"";position:absolute;width:14px;height:14px;border-radius:50%;background:#fff;left:calc(50% - 7px);top:calc(50% - 7px)}
+.on #art{border-color:var(--red)}.on #art::before{animation:none;background:#d6301f55}.on.busy #art::before{animation:spin 1s linear infinite;background:conic-gradient(transparent 270deg,#f64137)}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#status{font-size:1.5rem;font-weight:800;color:#fff;margin-bottom:4px}
+#invite{margin-top:20px}#qr{width:160px;background:#fff;padding:8px;margin:12px 0}#qr svg{display:block;width:100%;height:auto}
+#drop{display:block;text-align:center;border:2px dashed var(--blue);background:#6ea8ff17;border-radius:4px;padding:44px 12px;cursor:pointer;margin-bottom:0}
+#drop.over{background:#6ea8ff40}#drop b{display:block;font-size:1.25rem}
+textarea{margin:16px 0 0;resize:vertical}
+.check{display:flex;gap:8px;margin-top:14px;color:var(--mute)}
+.item{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--red);padding:14px;margin-top:10px;overflow-wrap:anywhere;transition:opacity 220ms var(--ease),transform 220ms var(--ease)}
+@starting-style{.item{opacity:0;transform:translateY(8px)}}
+.item small{display:block;color:var(--mute)}.item img{display:block;max-width:100%;max-height:220px;margin-top:8px}
+progress{width:100%;accent-color:var(--red)}
+footer{padding-block:20px;font-size:12px;color:var(--mute)}
+:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+
+body{background:#fff;color:#1b1b1b;font-family:'Public Sans',system-ui,sans-serif}
+#hero{position:relative;min-height:min(860px,94vh);display:flex;flex-direction:column;background:#000;color:#fff;overflow:hidden}
+#hero{background:radial-gradient(60% 70% at 70% 35%,#4a2618,transparent),radial-gradient(70% 80% at 55% 100%,#1b3a66,#000)}
+.go::after{color:#fff}
+.bg{position:absolute;inset:0;background:center/cover;opacity:0;transition:opacity 1.2s var(--ease)}
+.bg.show{opacity:1}
+#shade{position:absolute;inset:0;background:linear-gradient(90deg,#000d,#0006 55%,#0002),linear-gradient(transparent 55%,#000b)}
+#hero>header,#hero>div:not(.bg,#shade){position:relative;width:100%;margin:0;max-width:none;padding-inline:clamp(18px,2.5vw,48px)}
+header{font-family:Inter,sans-serif;border:0}
+.intro{padding-top:5vh;flex:1}
+h1{font-family:Inter,sans-serif;font-size:clamp(2.7rem,6vw,6rem);letter-spacing:-.025em}
+.intro p{color:#fff;font-size:clamp(1rem,1.3vw,1.3rem);margin-bottom:24px}
+#start{background:var(--red);border:0;font:800 clamp(1.1rem,1.5vw,1.7rem) Inter,sans-serif;padding:16px 26px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,440px));gap:20px;padding-bottom:28px}
+.cols button{border:0;border-top:1px solid #ffffff55;border-radius:0;padding:22px 0 0;text-align:left;background:none!important}
+.cols small{display:block;font:400 13px 'DM Mono',monospace;letter-spacing:.3em;text-transform:uppercase;margin-bottom:18px}
+.cols b{font:800 clamp(.95rem,1.25vw,1.25rem) Inter,sans-serif}
+.cols b::after{content:"→";display:inline-grid;place-items:center;width:24px;height:24px;margin-left:8px;border-radius:50%;background:var(--red)}
+.media{display:flex;justify-content:flex-end;gap:24px;padding-bottom:28px}
+.media button{width:62px;height:62px;border-radius:50%;padding:0;border:2px solid #fff;background:center/cover}
+#pause{background:#000a}
+@media(max-width:700px){.cols{grid-template-columns:1fr;gap:8px}.cols small{display:none}.cols button{padding-top:10px}}
+main{min-height:0;padding-block:64px}
+h2{font:800 clamp(2rem,4vw,3.8rem)/1.1 Inter,sans-serif;margin:0 0 32px}
+p{color:#505050}.card{background:#fff;border:1px solid #d9d9d9;border-top:4px solid var(--red);box-shadow:0 12px 40px #0000000f}
+input[type=text],textarea{background:#fff;color:#1b1b1b;border-color:#8a8a8a}
+button,.btn{color:#1b1b1b;border-color:#8a8a8a}
+#hero button,.main,.btn.main{color:#fff}
+@media(hover:hover){button:hover,.btn:hover{background-color:#0000000d}#start:hover{background:#b8271a}.main:hover{background:#b8271a}}
+#drop{border-color:#0b3d91;background:#0b3d910d}#drop.over{background:#0b3d9130}
+.item{background:#fff;border-color:#d9d9d9;border-left-color:var(--red)}.item small,.check{color:#505050}
+#status{color:#1b1b1b}#art{background-color:#000}#join{display:block;max-width:640px;min-height:0}
+footer{color:#505050}
+body:has(#room:not([hidden])) #hero{min-height:0;padding-bottom:28px}
+body:has(#room:not([hidden])) :is(.cols,.media,.intro p,#start){display:none}
+body:has(#room:not([hidden])) h1{font-size:clamp(2rem,4vw,3.4rem);margin:0}
+:focus-visible{outline-color:#1c67e3}
+#space{position:absolute;inset:0;width:100%;height:100%}
+.ripple{position:absolute;border-radius:50%;background:#6ea8ff66;pointer-events:none;animation:ripple .6s var(--ease) forwards}
+@keyframes ripple{from{transform:scale(0);opacity:1}to{transform:scale(1);opacity:0}}
+.cols button,.card,.item{transition:transform 220ms var(--ease),border-color 220ms var(--ease),box-shadow 220ms var(--ease)}
+@media(hover:hover){.cols button:hover{transform:translateY(-6px);border-top-color:var(--red)}.card:hover{transform:translateY(-3px);box-shadow:0 20px 50px #0000001f}#start:hover{transform:translateY(-3px)}}
+.intro>*{animation:rise .8s var(--ease) both}.intro p{animation-delay:.1s}#start{animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(22px)}}
+</style>
+</head>
+<body>
+<div id="hero">
+<canvas id="space" aria-hidden="true"></canvas><div id="shade"></div>
+<header><i aria-hidden="true"></i>Phong Nguyễn Transfer</header>
+<div class="intro"><h1 lang="en">Establish Connection</h1><p>Gửi ảnh, file và chữ thẳng giữa điện thoại và máy tính qua đường truyền mã hóa.</p><button id="start">Kết nối ngay</button></div>
+<div class="media"><button id="next" aria-label="Đổi ảnh nền"></button><button id="pause" aria-label="Dừng hoặc chạy ảnh nền">❚❚</button></div>
+<div class="cols"><button data-go="rand"><small lang="en">New code</small><b>Tạo mã ngẫu nhiên</b></button><button data-go="pin"><small lang="en">Access</small><b>Nhập mã PIN</b></button><button data-go="nick"><small lang="en">This device</small><b>Đặt tên cho máy</b></button></div>
+</div>
+<main>
+<p class="card" id="warn" hidden>Bạn đang mở bản xem trước nên có thể không kết nối được. Hãy đưa file lên GitHub Pages rồi mở bằng link.</p>
+<h2 id="head">Connect Devices</h2>
+<section id="join">
+  <div class="card">
+    <label class="f" for="pin">Mã PIN</label><input type="text" id="pin" maxlength="24" autocomplete="off">
+    <label class="f" for="nick">Tên máy này (tùy chọn)</label><input type="text" id="nick" maxlength="20">
+    <div class="row"><button class="go" id="go">Kết nối</button><button id="rand">Tạo mã ngẫu nhiên</button></div>
+    <p id="hint">Ít nhất 6 ký tự. Chỉ chia sẻ mã với người bạn tin tưởng.</p>
+  </div>
+</section>
+<section id="room" hidden>
+  <div>
+    <div id="art" aria-hidden="true"></div>
+    <p id="status" role="status"></p><p>Mã PIN: <b id="shown"></b></p>
+    <div id="invite"><p>Quét bằng camera điện thoại để vào cùng phòng.</p><div id="qr"></div><button id="copylink">Sao chép link</button></div>
+    <div class="row"><button id="leave">Ngắt kết nối</button></div>
+  </div>
+  <div>
+    <div class="card" id="panel" hidden>
+      <label id="drop"><b>Chọn file hoặc ảnh</b>Kéo thả hoặc dán (Ctrl+V) cũng được<input type="file" id="file" multiple hidden></label>
+      <div class="row"><button id="shoot">Chụp ảnh và gửi</button><input type="file" id="camera" accept="image/*" capture="environment" hidden></div>
+      <textarea id="text" rows="3" placeholder="Gửi chữ, link, mật khẩu Wi-Fi…" aria-label="Nội dung chữ"></textarea>
+      <div class="row"><button class="main" id="sendtext">Gửi chữ</button></div>
+      <label class="check"><input type="checkbox" id="auto">Tự động tải file nhận được</label>
+    </div>
+    <div class="row"><button id="saveall" hidden>Lưu tất cả</button></div>
+    <div id="list" aria-live="polite"></div>
+  </div>
+</section>
+</main>
+<footer>Hình vũ trụ được vẽ ngay trong trang. Trang cá nhân, không liên kết với NASA.</footer>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script>
+const $=id=>document.getElementById(id), CHUNK=65536;
+let me=/Android|iPhone|iPad/i.test(navigator.userAgent)?'Điện thoại':'Máy tính';
+let sending=0, audio, pin='', peer=null, conn=null, gen=0, timer, queue=Promise.resolve(), inc=null, other='Máy kia';
+
+function el(tag,text,parent,cls){ const e=document.createElement(tag); if(text) e.textContent=text; if(cls) e.className=cls; if(parent) parent.append(e); return e; }
+function status(t,ok){ $('status').textContent=t; $('status').className=ok?'ok':''; $('panel').hidden=!ok; document.body.classList.toggle('on',!!ok); $('invite').hidden=!!ok; }
+function reset(){ document.body.classList.remove('on'); gen++; clearTimeout(timer); conn=null; if(inc){ inc.info.textContent='Bị gián đoạn, hãy gửi lại.'; inc=null; } queue=Promise.resolve(); if(peer) peer.destroy(); peer=null; }
+function retry(msg,ms=2000){ reset(); status(msg); timer=setTimeout(connect,ms); }
+
+async function connect(){
+  reset(); const g=gen;
+  const h=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('pnt:'+pin));
+  if(g!==gen) return;
+  const id='pnt-'+[...new Uint8Array(h)].slice(0,16).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(!window.Peer){ status('Không tải được thư viện. Kiểm tra mạng rồi tải lại trang.'); return; }
+  status('Đang chờ máy kia…');
+  const p=peer=new Peer(id);
+  p.on('connection',c=>{
+    if(g!==gen) return;
+    if(conn&&conn.open){ c.on('open',()=>{ c.send('{"t":"full"}'); setTimeout(()=>c.close(),500); }); return; }
+    wire(c,g);
+  });
+  p.on('disconnected',()=>{ if(g===gen&&!p.destroyed) p.reconnect(); });
+  p.on('error',e=>{ if(g!==gen) return; if(e.type==='unavailable-id') join(id); else if(!(conn&&conn.open)) retry('Lỗi mạng, đang thử lại…',3000); });
+}
+function join(id){
+  reset(); const g=gen, p=peer=new Peer();
+  status('Đang nối với máy kia…');
+  p.on('open',()=>{ if(g===gen) wire(p.connect(id,{reliable:true,serialization:'raw'}),g); });
+  p.on('error',()=>{ if(g===gen&&!(conn&&conn.open)) retry('Chưa thấy máy kia, đang thử lại…'); });
+  timer=setTimeout(()=>{ if(g===gen) retry('Chưa nối được. Hãy để hai máy chung Wi-Fi.'); },15000);
+}
+function wire(c,g){
+  conn=c;
+  c.on('open',()=>{ if(g!==gen) return; clearTimeout(timer); c.send(JSON.stringify({t:'hi',name:me})); status('Đã kết nối',true); navigator.wakeLock?.request('screen').catch(()=>{}); });
+  c.on('data',d=>{ if(g===gen&&c===conn) receive(d); });
+  c.on('close',()=>{ if(g===gen&&c===conn) retry('Máy kia đã ngắt, đang nối lại…'); });
+}
+
+function size(n){ return n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'; }
+function busy(){ document.body.classList.toggle('busy',sending>0||!!inc); }
+function ding(){
+  navigator.vibrate?.(120);
+  if(!audio) return;
+  const o=audio.createOscillator(), v=audio.createGain(); o.frequency.value=880; v.gain.value=.08; o.connect(v).connect(audio.destination); o.start(); o.stop(audio.currentTime+.15);
+}
+function item(title,note){
+  const box=el('div','',null,'item'); el('b',title,box);
+  const info=el('small',note,box); $('list').prepend(box);
+  return {box,info};
+}
+async function copy(text,btn){
+  let ok=false;
+  try{ await navigator.clipboard.writeText(text); ok=true; }
+  catch{ const t=el('textarea','',document.body); t.value=text; t.select(); try{ ok=document.execCommand('copy'); }catch{} t.remove(); }
+  btn.textContent=ok?'Đã sao chép':'Hãy chép link trên thanh địa chỉ';
+}
+function textItem(title,text){ const u=item(title,text); u.info.style.whiteSpace='pre-wrap'; const b=el('button','Sao chép',u.box); b.onclick=()=>copy(text,b); }
+
+function receive(d){
+  if(typeof d!=='string'){
+    if(!inc) return;
+    inc.parts.push(d); inc.got+=d.byteLength; inc.bar.value=inc.got/(inc.size||1); busy();
+    return;
+  }
+  const m=JSON.parse(d);
+  if(m.t==='full'){ reset(); status('Phòng đã đủ hai máy. Hãy dùng mã khác.'); $('invite').hidden=true; }
+  if(m.t==='hi'){ other=String(m.name); status('Đã kết nối với '+other,true); }
+  if(m.t==='text') textItem('Chữ từ '+other,String(m.v));
+  if(m.t==='meta'){
+    const u=item(String(m.name),'Đang nhận, '+size(m.size));
+    inc={...u,name:String(m.name),type:String(m.type),size:m.size,got:0,parts:[],bar:el('progress','',u.box)}; inc.bar.value=0;
+  }
+  if(m.t==='end'&&inc){
+    const f=inc; inc=null; busy(); f.bar.remove();
+    if(f.got!==f.size){ f.info.textContent='File bị thiếu, hãy gửi lại.'; return; }
+    const file=new File(f.parts,f.name,{type:f.type}), url=URL.createObjectURL(file);
+    f.info.textContent='Đã nhận, '+size(f.size);
+    if(/^image\/(png|jpeg|gif|webp)$/.test(f.type)){ const i=el('img','',f.box); i.src=url; i.alt=f.name; }
+    const row=el('div','',f.box,'row'), a=el('a','Lưu',row,'btn main');
+    a.href=url; a.download=f.name; $('saveall').hidden=false;
+    ding(); if($('auto').checked) a.click();
+    if(navigator.canShare?.({files:[file]})) el('button','Chia sẻ',row).onclick=()=>navigator.share({files:[file]}).catch(()=>{});
+  }
+}
+
+async function sendFile(file,c,u,bar){
+  const check=()=>{ if(!c.open) throw 0; }; check();
+  c.send(JSON.stringify({t:'meta',name:file.name,size:file.size,type:file.type}));
+  const start=Date.now();
+  for(let at=0;at<file.size;at+=CHUNK){
+    const buf=await file.slice(at,at+CHUNK).arrayBuffer();
+    while(c.open&&c.dataChannel.bufferedAmount>4194304) await new Promise(r=>setTimeout(r,30));
+    check(); c.send(buf);
+    const done=at+buf.byteLength; bar.value=done/file.size;
+    u.info.textContent='Đang gửi, '+size(done)+' / '+size(file.size)+', '+size(done/Math.max((Date.now()-start)/1000,.5))+'/giây';
+  }
+  check(); c.send('{"t":"end"}');
+  while(c.open&&c.dataChannel.bufferedAmount>0) await new Promise(r=>setTimeout(r,100));
+  check(); bar.remove(); u.info.textContent='Đã gửi xong, '+size(file.size);
+}
+function send(files){
+  const c=conn; if(!c?.open) return;
+  for(const f of files){
+    const u=item(f.name,'Đang chờ gửi'), bar=el('progress','',u.box); bar.value=0;
+    sending++; busy();
+    queue=queue.then(()=>sendFile(f,c,u,bar)).catch(()=>{ bar.remove(); u.info.textContent='Gửi không thành công, hãy gửi lại.'; }).finally(()=>{ sending=Math.max(sending-1,0); busy(); });
+  }
+}
+
+function start(){
+  pin=$('pin').value.trim().normalize().toLowerCase();
+  if(pin.length<6){ $('hint').textContent='Mã cần ít nhất 6 ký tự.'; $('pin').focus(); return; }
+  try{ history.replaceState(null,'','#'+encodeURIComponent(pin)); }catch{}
+  $('shown').textContent=pin; $('join').hidden=true; $('room').hidden=false;
+  if(window.qrcode){ const q=qrcode(0,'M'); q.addData(location.href.split('#')[0]+'#'+encodeURIComponent(pin)); q.make(); $('qr').innerHTML=q.createSvgTag({scalable:true}); }
+  me=$('nick').value.trim()||me; try{ localStorage.setItem('nick',$('nick').value.trim()); }catch{}
+  try{ audio=audio||new AudioContext(); }catch{}
+  connect();
+}
+$('go').onclick=start;
+$('pin').onkeydown=e=>{ if(e.key==='Enter') start(); };
+$('rand').onclick=()=>{ $('pin').value=10000000+crypto.getRandomValues(new Uint32Array(1))[0]%90000000; };
+$('copylink').onclick=e=>copy(location.href,e.target);
+$('leave').onclick=()=>{
+  reset(); $('room').hidden=true; $('join').hidden=false; $('list').textContent=''; $('saveall').hidden=true; $('copylink').textContent='Sao chép link';
+  try{ history.replaceState(null,'',location.pathname+location.search); }catch{}
+};
+$('file').onchange=e=>{ send(e.target.files); e.target.value=''; };
+$('sendtext').onclick=()=>{
+  const v=$('text').value; if(!v.trim()||!conn?.open) return;
+  if(v.length>10000){ item('Nội dung quá dài','Hãy lưu thành file rồi gửi.'); return; }
+  conn.send(JSON.stringify({t:'text',v})); textItem('Chữ đã gửi',v); $('text').value='';
+};
+$('saveall').onclick=()=>document.querySelectorAll('a[download]').forEach((a,i)=>setTimeout(()=>a.click(),i*400));
+addEventListener('dragover',e=>{ e.preventDefault(); $('drop').classList.add('over'); });
+addEventListener('dragleave',()=>$('drop').classList.remove('over'));
+addEventListener('drop',e=>{ e.preventDefault(); $('drop').classList.remove('over'); send(e.dataTransfer.files); });
+addEventListener('paste',e=>{ if(e.clipboardData.files.length) send(e.clipboardData.files); });
+if(window.self!==window.top||!/^https?:$/.test(location.protocol)) $('warn').hidden=false;
+$('shoot').onclick=()=>$('camera').click();
+$('camera').onchange=e=>{ send(e.target.files); e.target.value=''; };
+addEventListener('beforeunload',e=>{ if(sending>0||inc) e.preventDefault(); });
+try{ $('nick').value=localStorage.getItem('nick')||''; }catch{}
+if(location.hash){ $('pin').value=decodeURIComponent(location.hash.slice(1)); start(); }
+</script>
+<script>
+(()=>{
+const id=x=>document.getElementById(x), c=id('space'), x=c.getContext('2d'), hero=id('hero');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const sets=[[[255,110,50],[40,110,255],[190,60,160]],[[60,210,220],[110,70,230],[30,90,190]],[[255,190,80],[210,50,70],[90,60,180]]];
+const hash=(a,b)=>{ const v=Math.sin(a*127.1+b*311.7)*43758.5453; return v-Math.floor(v); };
+function noise(a,b){ const i=Math.floor(a),j=Math.floor(b),f=a-i,g=b-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
+  return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v; }
+const fbm=(a,b)=>{ let s=0,w=.5; for(let o=0;o<5;o++){ s+=w*noise(a,b); a*=2.03; b*=2.03; w*=.5; } return s; };
+function nebula(k){
+  const n=document.createElement('canvas'); n.width=480; n.height=300;
+  const g=n.getContext('2d'), img=g.createImageData(480,300);
+  for(let py=0;py<300;py++) for(let px=0;px<480;px++){
+    const a=px/95+k*9, b=py/95, q=fbm(a+3,b+1)*2.4; let r=2,gr=3,bl=9;
+    sets[k].forEach((col,m)=>{ const d=Math.pow(Math.max(0,fbm(a*(1+m*.25)+q+m*5,b+q+m*3)-.36)*2.3,2); r+=col[0]*d; gr+=col[1]*d; bl+=col[2]*d; });
+    const dust=1-Math.max(0,fbm(a*2.6+q,b*2.6)-.5)*1.9, p=(py*480+px)*4;
+    img.data[p]=r*dust; img.data[p+1]=gr*dust; img.data[p+2]=bl*dust; img.data[p+3]=255;
+  }
+  g.putImageData(img,0,0); return n;
+}
+const cache=[], photos=[]; const get=k=>photos[k]||cache[k]||(cache[k]=nebula(k));
+[0,1,2].forEach(k=>{ const p=new Image(); p.onload=()=>{ photos[k]=p; draw(); }; p.src='bg'+(k+1)+'.jpg'; });
+let w,h,stars=[],bits=[],cur=0,prev=0,mix=1,t=0,mx=0,my=0,paused=still,last=0,since=0,seen=true;
+function size(){ w=c.width=hero.clientWidth; h=c.height=hero.clientHeight;
+  stars=Array.from({length:Math.min(420,w*h/3500)},()=>({x:Math.random()*w,y:Math.random()*h,z:Math.random()*.9+.1,p:Math.random()*7})); draw(); }
+function cloud(img,alpha){ const k=Math.max(w/img.width,h/img.height)*(1.18+Math.sin(t/11)*.08);
+  x.globalAlpha=alpha; x.save(); x.translate(w/2+Math.sin(t/13)*w*.035-mx*18,h/2+Math.cos(t/17)*h*.03-my*18); x.rotate(Math.sin(t/23)*.04);
+  x.drawImage(img,-img.width*k/2,-img.height*k/2,img.width*k,img.height*k); x.restore(); }
+function draw(){
+  if(!w) return; x.globalAlpha=1; x.fillStyle='#000'; x.fillRect(0,0,w,h);
+  if(mix<1) cloud(get(prev),1); cloud(get(cur),mix); x.fillStyle='#fff';
+  for(const s of stars){ const sx=((s.x+t*s.z*9-mx*s.z*40)%w+w)%w, sy=s.y-my*s.z*30;
+    x.globalAlpha=.35+.65*Math.abs(Math.sin(t*1.4+s.p)); x.beginPath(); x.arc(sx,sy,s.z*1.5,0,7); x.fill(); }
+  for(const b of bits){ x.globalAlpha=Math.max(0,b.life); x.strokeStyle='#fff'; x.lineWidth=1.6; x.beginPath(); x.moveTo(b.x,b.y); x.lineTo(b.x-b.vx*.07,b.y-b.vy*.07); x.stroke(); }
+}
+function frame(now){ const d=Math.min((now-last)/1000,.05); last=now;
+  if(!paused&&seen){ t+=d; since+=d; mix=Math.min(1,mix+d/1.5); if(since>10) show(cur+1);
+    if(Math.random()<d/3.5) bits.push({x:Math.random()*w,y:Math.random()*h*.4,vx:-650,vy:300,life:1}); }
+  bits.forEach(b=>{ b.x+=b.vx*d; b.y+=b.vy*d; b.life-=d*1.3; }); bits=bits.filter(b=>b.life>0);
+  if(seen) draw(); requestAnimationFrame(frame); }
+function thumb(){ id('next').style.backgroundImage='url('+(photos[(cur+1)%3]?photos[(cur+1)%3].src:get((cur+1)%3).toDataURL())+')'; }
+function show(k){ prev=cur; cur=k%3; mix=paused?1:0; since=0; thumb(); draw(); }
+const icon=()=>id('pause').textContent=paused?'▶':'❚❚';
+id('next').onclick=()=>show(cur+1);
+id('pause').onclick=()=>{ paused=!paused; icon(); };
+hero.addEventListener('pointermove',e=>{ if(!still){ mx=e.clientX/w-.5; my=e.clientY/h-.5; } });
+hero.addEventListener('pointerdown',e=>{ if(still) return; const r=c.getBoundingClientRect();
+  for(let k=0;k<18;k++){ const a=k/18*6.283; bits.push({x:e.clientX-r.left,y:e.clientY-r.top,vx:Math.cos(a)*280,vy:Math.sin(a)*280,life:1}); } });
+document.addEventListener('pointerdown',e=>{ const el=e.target.closest('button,.btn,#drop,.card,.item'); if(!el||still) return;
+  const r=el.getBoundingClientRect(), d=document.createElement('span'), m=Math.max(r.width,r.height)*1.6; d.className='ripple';
+  d.style.cssText='width:'+m+'px;height:'+m+'px;left:'+(e.clientX-r.left-m/2)+'px;top:'+(e.clientY-r.top-m/2)+'px';
+  if(getComputedStyle(el).position==='static') el.style.position='relative'; el.style.overflow='hidden'; el.append(d); setTimeout(()=>d.remove(),600); });
+new IntersectionObserver(a=>seen=a[0].isIntersecting).observe(hero);
+new ResizeObserver(size).observe(hero);
+size(); thumb(); icon(); requestAnimationFrame(frame);
+const go=v=>{ id('head').scrollIntoView({behavior:'smooth'}); if(v==='rand') id('rand').click(); else id(v).focus({preventScroll:true}); };
+id('start').onclick=()=>go('pin');
+document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>go(b.dataset.go));
+})();
+</script>
+</body>
+</html>
