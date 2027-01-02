@@ -185,6 +185,37 @@ body:has(#room:not([hidden])) .intro{display:flex;flex-direction:column;justify-
 #splash.run{animation:warp 1.5s linear forwards}
 @keyframes warp{0%{opacity:0}15%,75%{opacity:1}100%{opacity:0}}
 @keyframes zoom{from{opacity:0;transform:scale(.8)}}
+#tile{background:#0a1440;padding:0;justify-content:flex-start;overflow:hidden}
+#link-art{display:block;width:100%;flex:1;min-height:240px}
+#tile h2{padding:0 32px;margin:0 0 8px;font-size:clamp(1.9rem,3vw,2.6rem)}#tile p{padding:0 32px 28px}
+.flow{animation:flow 1.2s linear infinite}.flow.back{animation-direction:reverse}
+@keyframes flow{to{stroke-dashoffset:-28}}
+.tw{animation:blink 3s infinite}
+#board{display:flex;gap:14px;align-items:center;width:100%;max-width:360px;margin:0 auto 12px;padding:16px;text-align:left;background:#17161b;border:1px solid #3a3945;border-left:5px solid #ffb347}
+#board i{flex:none;width:14px;height:14px;border-radius:50%;background:#ffb347;animation:blink 1s infinite}
+#board b{display:block;font:800 1.15rem Inter,sans-serif;color:#fff}#board small{color:#c3c3cf}
+#board.ok{border-left-color:#35d07f;animation:enter .6s var(--ease)}#board.ok i{background:#35d07f;animation:none}
+#board.off{border-left-color:#f64137}#board.off i{background:#f64137}
+#status{display:none}
+body:has(#room:not([hidden])):not(.on) #board{margin:0}
+@media(min-width:900px){body:has(#room:not([hidden])):not(.on) #station{grid-template-columns:1fr auto 1fr;align-items:center}
+body:has(#room:not([hidden])):not(.on) #station>*{grid-column:2}
+body:has(#room:not([hidden])):not(.on) #station>#art{grid-row:1}
+body:has(#room:not([hidden])):not(.on) #station>#board{grid-column:3;grid-row:1;justify-self:start}
+body:has(#room:not([hidden])):not(.on) #station>#invite{grid-column:1;grid-row:1;justify-self:end}}
+body:has(#room:not([hidden])) #chip{display:none}
+@media(max-width:700px){#chip{position:absolute}}
+@media(prefers-reduced-motion:reduce){.flow,.tw,#board,#board i{animation:none!important}}
+#tile{background:#000;justify-content:flex-end;min-height:440px}
+#link-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:60% 30%;min-height:0}
+#tile::after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 55%,#000d)}
+#tile h2,#tile p{position:relative;z-index:1}
+body:has(#join:not([hidden])) main{background:#000;color:#fff}
+#join{border:1px solid #2c2b35}
+#join>.card{background:#17161b;border:0;border-top:4px solid var(--red)}
+#join>.card input{background:#000;color:#fff;border-color:#5d5b6b}
+#join>.card button{color:#fff;border-color:#6a6878}
+#join>.card p{color:#c3c3cf}
 </style>
 </head>
 <body>
@@ -201,7 +232,7 @@ body:has(#room:not([hidden])) .intro{display:flex;flex-direction:column;justify-
 <p class="card" id="warn" hidden>Bạn đang mở bản xem trước nên có thể không kết nối được. Hãy đưa file lên GitHub Pages rồi mở bằng link.</p>
 <span id="head"></span>
 <section id="join">
-  <div id="tile"><h2>Connect Devices</h2><p>Nhập cùng một mã PIN trên hai máy, hoặc quét mã QR.</p></div>
+  <div id="tile"><canvas id="link-art" width="800" height="640" role="img" aria-label="Trái Đất nhìn từ quỹ đạo lúc bình minh"></canvas><h2>Connect Devices</h2><p>Nhập cùng một mã PIN trên hai máy, hoặc quét mã QR.</p></div>
   <div class="card">
     <label class="f" for="pin">Mã PIN</label><input type="text" id="pin" maxlength="24" autocomplete="off">
     <label class="f" for="nick">Tên máy này (tùy chọn)</label><input type="text" id="nick" maxlength="20">
@@ -211,7 +242,7 @@ body:has(#room:not([hidden])) .intro{display:flex;flex-direction:column;justify-
 </section>
 <section id="room" hidden>
   <div id="station">
-    <div id="art" aria-hidden="true"></div>
+    <div id="art" aria-hidden="true"></div><div id="board" role="status"><i></i><div><b id="btitle">Đang chờ máy</b><small id="bsub">Mở trang này trên máy kia và nhập cùng mã PIN.</small></div></div>
     <p id="status" role="status"></p><p>Mã PIN: <b id="shown"></b></p>
     <div id="invite"><p>Quét bằng camera điện thoại để vào cùng phòng.</p><div id="qr"></div><button id="copylink">Sao chép link</button></div>
     <div class="row"><button id="leave">Ngắt kết nối</button></div>
@@ -240,7 +271,7 @@ body:has(#room:not([hidden])) .intro{display:flex;flex-direction:column;justify-
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <script>
 const $=id=>document.getElementById(id), CHUNK=65536;
-let me=/Android|iPhone|iPad/i.test(navigator.userAgent)?'Điện thoại':'Máy tính';
+let otherKind='', me=/Android|iPhone|iPad/i.test(navigator.userAgent)?'Điện thoại':'Máy tính';
 let sending=0, audio, pin='', peer=null, conn=null, gen=0, timer, queue=Promise.resolve(), inc=null, other='Máy kia';
 
 function el(tag,text,parent,cls){ const e=document.createElement(tag); if(text) e.textContent=text; if(cls) e.className=cls; if(parent) parent.append(e); return e; }
@@ -273,7 +304,7 @@ function join(id){
 }
 function wire(c,g){
   conn=c;
-  c.on('open',()=>{ if(g!==gen) return; clearTimeout(timer); c.send(JSON.stringify({t:'hi',name:me})); status('Đã kết nối',true); navigator.wakeLock?.request('screen').catch(()=>{}); });
+  c.on('open',()=>{ if(g!==gen) return; clearTimeout(timer); c.send(JSON.stringify({t:'hi',name:me,kind:/Android|iPhone|iPad/i.test(navigator.userAgent)?'điện thoại':'máy tính'})); status('Đã kết nối',true); navigator.wakeLock?.request('screen').catch(()=>{}); });
   c.on('data',d=>{ if(g===gen&&c===conn) receive(d); });
   c.on('close',()=>{ if(g===gen&&c===conn) retry('Máy kia đã ngắt, đang nối lại…'); });
 }
@@ -306,7 +337,7 @@ function receive(d){
   }
   const m=JSON.parse(d);
   if(m.t==='full'){ reset(); status('Phòng đã đủ hai máy. Hãy dùng mã khác.'); $('invite').hidden=true; }
-  if(m.t==='hi'){ other=String(m.name); status('Đã kết nối với '+other,true); }
+  if(m.t==='hi'){ otherKind=m.kind==='điện thoại'?'điện thoại':'máy tính'; other=String(m.name); status('Đã kết nối với '+other,true); }
   if(m.t==='text') textItem('Chữ từ '+other,String(m.v));
   if(m.t==='meta'){
     const u=item(String(m.name),'Đang nhận, '+size(m.size));
@@ -471,7 +502,11 @@ const id=x=>document.getElementById(x), calm=matchMedia('(prefers-reduced-motion
 let off=0, wasRoom=!id('room').hidden;
 setInterval(()=>{
   const chip=id('chip'), room=!id('room').hidden, on=document.body.classList.contains('on');
-  const text=on?'Đã kết nối 1 máy: '+other : room?id('status').textContent : Date.now()<off?'Đã ngắt kết nối':'Chưa kết nối';
+  const board=id('board'), st=id('status').textContent, lost=/ngắt/.test(st);
+  board.className=on?'ok':lost?'off':'wait';
+  id('btitle').textContent=on?'Đang kết nối với '+otherKind : lost?'Đã ngắt kết nối':'Đang chờ máy';
+  id('bsub').textContent=on?'Đã kết nối: '+other+'. Bạn có thể gửi file ngay.' : lost?'Đang tự nối lại…':/Đang chờ/.test(st)?'Mở trang này trên máy kia và nhập cùng mã PIN.':st;
+  const text=on?'Đang kết nối với '+otherKind : room?id('status').textContent : Date.now()<off?'Đã ngắt kết nối':'Chưa kết nối';
   if(chip.textContent!==text) chip.textContent=text;
   chip.className=on?'ok':room?'wait':Date.now()<off?'off':'';
 },300);
@@ -494,6 +529,35 @@ document.addEventListener('pointerdown',e=>{ if(calm) return;
   const c=e.target.closest('.card,.tiles article,#tile,#station'); c?.animate([{scale:1},{scale:.975},{scale:1}],{duration:260});
 });
 })();
+</script>
+<script>
+setTimeout(()=>{
+  const c=document.getElementById('link-art'), x=c.getContext('2d'), W=800, H=640;
+  const hash=(a,b)=>{ const v=Math.sin(a*127.1+b*311.7)*43758.5453; return v-Math.floor(v); };
+  const noise=(a,b)=>{ const i=Math.floor(a),j=Math.floor(b),f=a-i,g=b-j,u=f*f*(3-2*f),v=g*g*(3-2*g);
+    return (hash(i,j)*(1-u)+hash(i+1,j)*u)*(1-v)+(hash(i,j+1)*(1-u)+hash(i+1,j+1)*u)*v; };
+  const fbm=(a,b)=>{ let s=0,w=.5; for(let o=0;o<6;o++){ s+=w*noise(a,b); a*=2.1; b*=2.1; w*=.5; } return s; };
+  const cx=620, cy=800, R=610, clamp=v=>Math.max(0,Math.min(1,v));
+  const img=x.createImageData(W,H), L=[.5,-.82,.28];
+  for(let py=0;py<H;py++) for(let px=0;px<W;px++){
+    const dx=(px-cx)/R, dy=(py-cy)/R, d=Math.hypot(dx,dy); let r=1,g=2,b=7;
+    if(d<1){ const z=Math.sqrt(1-d*d), u=Math.atan2(dx,z)*5, v=Math.asin(dy)*5;
+      const land=clamp((fbm(u+7,v+2)-.5)*14), cloud=clamp((fbm(u*1.7+fbm(u*3,v*3)*2,v*2.6)-.47)*3.2), day=clamp((dx*L[0]+dy*L[1]+z*L[2]-.28)*2.2);
+      const t=fbm(u*6,v*6);
+      r=(8+land*(70+t*60))*(1-cloud)+235*cloud; g=(40+land*(40+t*40))*(1-cloud)+240*cloud; b=(95-land*50)*(1-cloud)+250*cloud;
+      r*=day; g*=day; b*=day;
+      const lamp=land*(1-day)*(1-cloud)*clamp((noise(u*40,v*40)-.72)*6)*clamp((fbm(u*4,v*4)-.45)*5); r+=255*lamp+2; g+=180*lamp+4; b+=90*lamp+12;
+      const rim=Math.pow(d,14)*(.25+day*1.2); r+=60*rim; g+=140*rim; b+=255*rim;
+    } else { const a=Math.exp(-(d-1)*45)*(.3+clamp((dx*L[0]+dy*L[1])/d)); r+=55*a; g+=135*a; b+=255*a; }
+    const p=(py*W+px)*4; img.data[p]=r; img.data[p+1]=g; img.data[p+2]=b; img.data[p+3]=255;
+  }
+  x.putImageData(img,0,0); x.globalCompositeOperation='lighter';
+  for(let i=0;i<420;i++){ const px=hash(i,1)*W, py=hash(i,2)*H; if(Math.hypot(px-cx,py-cy)<R+14) continue; x.fillStyle='rgba(255,255,255,'+(.25+hash(i,3)*.75)+')'; x.beginPath(); x.arc(px,py,hash(i,4)<.04?1.9:.8,0,7); x.fill(); }
+  const sx=cx+R*.5, sy=cy-R*.866, glow=(r,col)=>{ const q=x.createRadialGradient(sx,sy,0,sx,sy,r); q.addColorStop(0,col); q.addColorStop(1,'transparent'); x.fillStyle=q; x.fillRect(0,0,W,H); };
+  glow(260,'rgba(255,90,50,.35)'); glow(90,'rgba(255,190,120,.8)'); glow(26,'#fff');
+  x.globalCompositeOperation='source-over'; x.strokeStyle='rgba(214,48,31,.95)'; x.lineWidth=2.5; x.beginPath(); x.ellipse(cx,cy,R+70,R+70,0,3.5,5.1); x.stroke();
+  x.fillStyle='#fff'; x.beginPath(); x.arc(cx+Math.cos(4.2)*(R+70),cy+Math.sin(4.2)*(R+70),7,0,7); x.fill();
+},60);
 </script>
 </body>
 </html>
